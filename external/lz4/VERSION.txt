@@ -1,0 +1,5 @@
+Library: LZ4
+Version: 1.10.0
+Source: https://github.com/lz4/lz4
+License: BSD-2-Clause (see LICENSE)
+Notes: Vendored lib/lz4.c and lib/lz4.h for pre-render frame compression in render/FrameCache.

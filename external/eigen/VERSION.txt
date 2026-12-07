@@ -1,0 +1,6 @@
+Library: Eigen
+Version: 3.4.0
+Commit: 3147391d946bb4b6c68edd901f2add6ac1f31f8c
+Source: https://gitlab.com/libeigen/eigen.git
+License: MPL-2.0 (see COPYING.MPL2)
+Notes: Header-only Eigen/ subdirectory vendored for 2D ARAP sparse Cholesky solver in core/.

@@ -1,0 +1,5 @@
+MolecularMatters/psd_sdk
+Repository: https://github.com/MolecularMatters/psd_sdk
+Commit: bfa117317e8bb15bfc9f76bad5800da603fddd1d (2026-08-11)
+License: 2-clause BSD License (see LICENSE.txt)
+Vendored subset: src/Psd/ (Windows x64 sources only, excluding Linux/Mac native file wrappers)

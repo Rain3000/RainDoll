@@ -1,0 +1,6 @@
+Dear ImGui (docking branch)
+Repository: https://github.com/ocornut/imgui
+Branch: docking
+Commit: 5635ee045a44345c42ab906d341018a3123568a6
+Downloaded: 2026-12-05
+Notes: vendored, only core + win32/dx11 backends kept. See LICENSE.txt.

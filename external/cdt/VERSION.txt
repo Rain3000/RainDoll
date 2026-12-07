@@ -1,0 +1,5 @@
+artem-ogre/CDT (Constrained Delaunay Triangulation)
+Repository: https://github.com/artem-ogre/CDT
+Commit: 2a67cbd0493f6162534f321599689a95a7b91461 (2026-11-26)
+License: Mozilla Public License 2.0 (see LICENSE.txt)
+Vendored subset: CDT/include/ (header-only)

@@ -1,0 +1,11 @@
+build/
+out/
+.vs/
+*.user
+external/ae_sdk/
+*.rigcache/
+editor/CrashReporterDefaults.local.h
+Thumbs.db
+.DS_Store
+*.dmp
+*.log
