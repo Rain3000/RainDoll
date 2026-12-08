@@ -23,9 +23,30 @@ struct MeshGenParams
     float interiorGridSpacingPx = 48.0f;
 };
 
-// 从图像图层的透明通道自动提取外轮廓、生成内部点并执行 CDT 约束三角剖分（Spine Trace 模式）。
+// Spine 风格「编辑网格: 描绘 (Trace)」参数。
+struct SpineTraceParams
+{
+    // 细节 (0..100)：控制外轮廓顶点数量与贴合细致程度，越高顶点越多。
+    float detail = 50.0f;
+    // 凹度 (0..100)：0 趋近凸包，100 深度贴合内凹区域。
+    float concavity = 50.0f;
+    // 精致度 (0..100)：控制外包修正与顶点分布优化强度。
+    float refinement = 50.0f;
+    // Alpha 阈值 (0..255)：alpha >= alphaThreshold 视为不透明像素。
+    std::uint8_t alphaThreshold = 8;
+    // 填充 (px，支持负值收缩与正值外扩，如 -10..30)。
+    int paddingPx = 0;
+
+    bool operator==(const SpineTraceParams&) const = default;
+};
+
+// 从图像图层的透明通道自动提取外轮廓、生成内部点并执行 CDT 约束三角剖分。
 // 输出顶点位置在画布空间，前 hullVertexCount 个顶点构成闭合外轮廓，UV 在 [0, 1] 纹理空间。
 std::optional<Mesh> GenerateMeshFromImageLayer(const ImageLayer& layer, const MeshGenParams& params = {});
+
+// Spine 风格自动网格描绘（细节 / 凹度 / 精致度 / Alpha 阈值 / 填充）。
+// 生成紧贴轮廓的外轮廓（Hull）并执行 CDT 约束三角剖分。
+std::optional<Mesh> TraceMeshFromImageLayer(const ImageLayer& layer, const SpineTraceParams& params = {});
 
 // 生成紧贴图层矩形的网格。默认四个顶点，自动绑定可细分长边和内部。
 std::optional<Mesh> CreateQuadMeshForImageLayer(const ImageLayer& layer, std::uint32_t longAxisSegments = 1);

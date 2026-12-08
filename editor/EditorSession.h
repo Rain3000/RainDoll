@@ -190,6 +190,9 @@ public:
     CommandResult GenerateMeshForLayer(LayerId layerId,
                                        const MeshGenParams& params = {},
                                        std::size_t* outMeshIndex = nullptr);
+    CommandResult TraceMeshForLayer(LayerId layerId,
+                                    const SpineTraceParams& params = {},
+                                    std::size_t* outMeshIndex = nullptr);
     CommandResult ResetMeshToQuadForLayer(LayerId layerId, std::size_t* outMeshIndex = nullptr);
     CommandResult GenerateInteriorMeshVertices(std::size_t meshIndex, float spacingPx = 48.0f);
     CommandResult InsertHullVertex(std::size_t meshIndex, std::size_t edgeIndex, Vec2 canvasPos);

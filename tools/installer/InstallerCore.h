@@ -15,7 +15,7 @@ constexpr const wchar_t* kPluginFileName = L"RainDoll.aex";
 constexpr const wchar_t* kPluginSubDir = L"RainDoll";
 constexpr const wchar_t* kLegacySubDir = L"Rig";
 constexpr const wchar_t* kLegacyFileName = L"Rig.aex";
-constexpr const char* kInstallerVersion = "0.3.0";
+constexpr const char* kInstallerVersion = "0.3.1";
 
 struct InstallTarget
 {

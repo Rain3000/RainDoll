@@ -396,7 +396,7 @@ LRESULT CALLBACK SetupWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 
         SetTextColor(hdc, kColText);
         RECT titleRc = {82, 18, client.right - 20, 46};
-        DrawTextW(hdc, L"RainDoll 安装程序  v0.3.0", -1, &titleRc, DT_LEFT | DT_VCENTER | DT_SINGLELINE);
+        DrawTextW(hdc, L"RainDoll 安装程序  v0.3.1", -1, &titleRc, DT_LEFT | DT_VCENTER | DT_SINGLELINE);
 
         SelectObject(hdc, state->fontSmall);
         SetTextColor(hdc, kColMuted);

@@ -6,7 +6,7 @@
 
 ---
 
-## 核心特性（v0.3.0）
+## 核心特性（v0.3.1）
 
 - **双工作流模式**：
   - **人偶图钉模式（PinOnly）**：AE 人偶工具风格，零骨骼门槛，点击画面自动生成网格并放置位置 / 旋转 / 缩放 / 旋缩 / 固定图钉，支持 Eigen ARAP 稀疏求解、Starch/Overlap 笔刷与图钉飘动/物理。
@@ -29,7 +29,7 @@
 
 ## 下载与安装（普通用户）
 
-1. 前往本仓库右侧的 **[Releases](../../releases)** 页面，下载最新的 `RainDoll-v0.3.0-win64.zip` 并解压。
+1. 前往本仓库右侧的 **[Releases](../../releases)** 页面，下载最新的 `RainDoll-v0.3.1-win64.zip` 并解压。
 2. **先完全关闭 After Effects**。
 3. 双击运行 `RainDollSetup.exe`，点击 **「一键安装 / 更新」**（默认安装到 Adobe 公共 `MediaCore` 目录，兼容 AE CC 2018 ～ 2026，无需额外安装 VC++ 运行库）。
 4. 重新启动 After Effects，在纯色层上添加 **「效果 → RainDoll → RainDoll」** 即可开始使用。
@@ -57,7 +57,7 @@ cmake --build build --config Release
 # 运行全部自动化测试（无需启动 AE）
 ctest --test-dir build -C Release --output-on-failure
 
-# 打包发布 ZIP（产出 build/release/RainDoll-v0.3.0-win64.zip）
+# 打包发布 ZIP（产出 build/release/RainDoll-v0.3.1-win64.zip）
 powershell -NoProfile -ExecutionPolicy Bypass -File tools/package-release.ps1
 ```
 

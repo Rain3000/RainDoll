@@ -2,6 +2,20 @@
 
 记录每个任务卡交付了什么。格式：日期 + 任务卡编号 + 内容 + 已知问题。
 
+## 2026-12-08 — v0.3.1：Spine 风格「编辑网格: 描绘 (Trace)」实时交互与算法升级
+
+- **核心描绘算法（[MeshGenerator.h](file:///D:/ae-rig/core/MeshGenerator.h) / [MeshGenerator.cpp](file:///D:/ae-rig/core/MeshGenerator.cpp)）**：
+  - 新增 `SpineTraceParams` 与 `TraceMeshFromImageLayer()`，默认参数对齐 Spine 官方（细节 50 / 凹度 50 / 精致度 50 / Alpha阈值 8 / 填充 0），完整实现 5 项轮廓描绘参数：
+    - **细节（Detail 0–100）**：采用严格外包边合并（相邻边外延交点）+ 中高细节长边细分，即便细节为 `0` 也保证完整包覆图像零裁切，拉满 `100` 时生成丰富密集轮廓顶点；
+    - **凹度（Concavity 0–100）**：基于凸包 + 递归凹角雕刻，0 趋近纯凸包，100 深度贴合内凹区域；
+    - **精致度（Refinement 0–100）**：基于原始轮廓弧的外包修正与切向平滑（防止弦切掉不透明像素、自动清理冗余共线点并防自交）；
+    - **Alpha 阈值（0–255）**：控制半透明边缘裁切界限；
+    - **填充（Padding -10..30 px）**：基于 $O(W\cdot H)$ 精确欧氏距离场实现圆形外扩与内缩（自动保护细长图案不被负填充完全腐蚀）。
+- **编辑器实时描绘浮动窗口（[EditorApp.cpp](file:///D:/ae-rig/editor/EditorApp.cpp) / [EditorSession.cpp](file:///D:/ae-rig/editor/EditorSession.cpp)）**：
+  - 视口网格工具条与属性面板点击 **「描绘 (Trace)...」** 后弹出 Spine 风格 **「编辑网格: 描绘」** 浮动窗口（含 `细节`、`凹度`、`精致度`、`Alpha阈值`、`填充`、`刷新`、实时 `顶点: N` 统计、`取消`、`确定`）。
+  - 拖动任意滑块时在视口实时预览最新轮廓线框与顶点，支持 `Esc` 取消、点击「确定」走 `EditorSession::TraceMeshForLayer()` 命令栈提交（保留变形模式、支持 `Ctrl+Z` 撤销/重做）。
+- **验证**：[core_mesh.cpp](file:///D:/ae-rig/tests/core_mesh.cpp) 与 [editor_session.cpp](file:///D:/ae-rig/tests/editor_session.cpp) 新增 5 项参数与撤销/重做回归测试。
+
 ## 2026-12-06 — v0.3.0 阶段 S3-B & S4：Spine 4.2 二进制 `.skel` 读写与 `.spine` 工程桥接导入
 
 - **洁净室 Spine 4.2 二进制（`.skel`）导入与导出**：

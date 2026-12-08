@@ -35,7 +35,7 @@ namespace aerig::crash
 namespace
 {
 
-constexpr const char* kRainDollVersionString = "RainDoll 0.3.0 (build 1)";
+constexpr const char* kRainDollVersionString = "RainDoll 0.3.1 (build 1)";
 constexpr std::size_t kMaxBreadcrumbs = 64;
 constexpr std::size_t kMaxEditorLogTailBytes = 12 * 1024;
 
@@ -734,7 +734,7 @@ bool BuildSentryEnvelope(const CrashReportData& report,
     }
 
     outUrl = scheme + "://" + host + "/api/" + projectId + "/envelope/";
-    outAuthHeader = "Sentry sentry_version=7, sentry_client=raindoll/0.3.0, sentry_key=" + publicKey;
+    outAuthHeader = "Sentry sentry_version=7, sentry_client=raindoll/0.3.1, sentry_key=" + publicKey;
 
     // 构造 32 位十六进制 event_id
     std::string eventId;

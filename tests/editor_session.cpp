@@ -957,6 +957,20 @@ TEST_CASE("EditorSession mesh generation and manual vertex editing support undo/
     CHECK(session.SetMeshDeformationMode(0, aerig::DeformationMode::BonesThenPins) == aerig::CommandResult::Applied);
     CHECK(session.Document().meshes[0].deformationMode == aerig::DeformationMode::BonesThenPins);
 
+    // Spine 描绘命令保留变形模式并支持撤销/重做。
+    aerig::SpineTraceParams traceParams;
+    traceParams.detail = 50.0f;
+    traceParams.concavity = 40.0f;
+    traceParams.refinement = 30.0f;
+    traceParams.alphaThreshold = 8;
+    traceParams.paddingPx = 2;
+    REQUIRE(session.TraceMeshForLayer(layerId, traceParams, &meshIdx) == aerig::CommandResult::Applied);
+    CHECK(meshIdx == 0);
+    CHECK(session.Document().meshes[0].deformationMode == aerig::DeformationMode::BonesThenPins);
+    CHECK(session.Document().meshes[0].hullVertexCount >= 3u);
+    CHECK(session.Undo());
+    CHECK(session.Redo());
+
     // Spine Reset to 4-vertex quad + InsertHullVertex on boundary edge.
     REQUIRE(session.ResetMeshToQuadForLayer(layerId) == aerig::CommandResult::Applied);
     CHECK(session.Document().meshes[0].vertices.size() == 4u);

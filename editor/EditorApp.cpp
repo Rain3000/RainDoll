@@ -679,6 +679,9 @@ private:
     bool IsPinOnlyMode() const noexcept { return Session().Document().workspaceMode == WorkspaceMode::PinOnly; }
     void ApplyWorkspaceMode(WorkspaceMode mode);
     void DrawWorkspaceModePickerModal();
+    void OpenMeshTraceDialog(LayerId layerId);
+    void CloseMeshTraceDialog();
+    void DrawMeshTraceDialog();
     void TriggerRefreshPrecomp();
     void DrawMainMenuBar();
     void DrawStatusBar();
@@ -996,6 +999,11 @@ private:
     Mesh weightPaintPreviewMesh_{};
     bool weightPaintDirty_ = false;
     MeshGenParams meshGenParams_{};
+    bool meshTraceDialogOpen_ = false;
+    LayerId meshTraceLayerId_ = kNoLayer;
+    SpineTraceParams meshTraceParams_{};
+    std::optional<Mesh> meshTracePreview_;
+    bool meshTracePreviewDirty_ = false;
     bool draggingMeshVertex_ = false;
     std::size_t draggingMeshIndex_ = 0;
     std::size_t draggingVertexIndex_ = 0;
@@ -4682,6 +4690,10 @@ void EditorWindow::HandleShortcuts()
             paintingPinBrush_ = false;
             draggingPin_ = false;
         }
+        else if (meshTraceDialogOpen_)
+        {
+            CloseMeshTraceDialog();
+        }
         else if (editingMeshVertices_)
         {
             editingMeshVertices_ = false;
@@ -4842,6 +4854,210 @@ void EditorWindow::DrawWorkspaceModePickerModal()
         ImGui::PopStyleColor();
 
         ImGui::EndPopup();
+    }
+}
+
+void EditorWindow::OpenMeshTraceDialog(LayerId layerId)
+{
+    if (layerId == kNoLayer || Session().FindLayer(layerId) == nullptr)
+    {
+        return;
+    }
+    meshTraceDialogOpen_ = true;
+    meshTraceLayerId_ = layerId;
+    meshTracePreviewDirty_ = true;
+    showMeshes_ = true;
+}
+
+void EditorWindow::CloseMeshTraceDialog()
+{
+    meshTraceDialogOpen_ = false;
+    meshTraceLayerId_ = kNoLayer;
+    meshTracePreview_.reset();
+    meshTracePreviewDirty_ = false;
+}
+
+void EditorWindow::DrawMeshTraceDialog()
+{
+    if (!meshTraceDialogOpen_)
+    {
+        return;
+    }
+
+    const ImageLayer* layer = Session().FindLayer(meshTraceLayerId_);
+    if (layer == nullptr)
+    {
+        CloseMeshTraceDialog();
+        return;
+    }
+
+    if (meshTracePreviewDirty_ || !meshTracePreview_.has_value())
+    {
+        meshTracePreview_ = TraceMeshFromImageLayer(*layer, meshTraceParams_);
+        meshTracePreviewDirty_ = false;
+    }
+
+    const ImGuiViewport* vp = ImGui::GetMainViewport();
+    const ImVec2 initPos(vp->WorkPos.x + vp->WorkSize.x * 0.5f, vp->WorkPos.y + 84.0f);
+    ImGui::SetNextWindowPos(initPos, ImGuiCond_Appearing, ImVec2(0.5f, 0.0f));
+    ImGui::SetNextWindowSize(ImVec2(430.0f, 0.0f), ImGuiCond_Always);
+
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(10.0f, 9.0f));
+    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(6.0f, 6.0f));
+    ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 3.0f);
+    ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.20f, 0.21f, 0.22f, 0.97f));
+    ImGui::PushStyleColor(ImGuiCol_TitleBg, ImVec4(0.16f, 0.17f, 0.18f, 1.0f));
+    ImGui::PushStyleColor(ImGuiCol_TitleBgActive, ImVec4(0.22f, 0.23f, 0.24f, 1.0f));
+    ImGui::PushStyleColor(ImGuiCol_FrameBg, ImVec4(0.08f, 0.09f, 0.10f, 1.0f));
+    ImGui::PushStyleColor(ImGuiCol_FrameBgHovered, ImVec4(0.12f, 0.13f, 0.14f, 1.0f));
+    ImGui::PushStyleColor(ImGuiCol_FrameBgActive, ImVec4(0.14f, 0.16f, 0.17f, 1.0f));
+    ImGui::PushStyleColor(ImGuiCol_SliderGrab, ImVec4(0.84f, 0.90f, 0.92f, 1.0f));
+    ImGui::PushStyleColor(ImGuiCol_SliderGrabActive, ImVec4(0.95f, 0.98f, 1.00f, 1.0f));
+
+    bool keepOpen = true;
+    const ImGuiWindowFlags flags =
+        ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoDocking;
+
+    bool applyClicked = false;
+    bool cancelClicked = false;
+
+    if (ImGui::Begin("编辑网格: 描绘##mesh-trace-dialog", &keepOpen, flags))
+    {
+        auto drawFullSliderRow = [&](const char* label, const char* id, float* value, const char* tip) {
+            constexpr float kLabelW = 72.0f;
+            constexpr float kValW = 44.0f;
+            ImGui::AlignTextToFramePadding();
+            ImGui::TextUnformatted(label);
+            if (tip != nullptr && ImGui::IsItemHovered())
+            {
+                ImGui::SetTooltip("%s", tip);
+            }
+            ImGui::SameLine(kLabelW);
+            ImGui::Text("%5.1f", *value);
+            ImGui::SameLine(kLabelW + kValW);
+            ImGui::SetNextItemWidth(-1.0f);
+            if (ImGui::SliderFloat(id, value, 0.0f, 100.0f, ""))
+            {
+                meshTracePreviewDirty_ = true;
+            }
+            if (tip != nullptr && ImGui::IsItemHovered())
+            {
+                ImGui::SetTooltip("%s", tip);
+            }
+        };
+
+        drawFullSliderRow("细节", "##trace-detail", &meshTraceParams_.detail,
+                          "控制外轮廓顶点数量与细节贴合度（0 极简 ~ 100 高精度）");
+        drawFullSliderRow("凹度", "##trace-concavity", &meshTraceParams_.concavity,
+                          "控制对内凹区域的贴合敏感度（0 趋近凸包 ~ 100 深度贴合凹角）");
+        drawFullSliderRow("精致度", "##trace-refinement", &meshTraceParams_.refinement,
+                          "控制外包修正与顶点均匀优化强度（减少切边并使顶点分布更整洁）");
+
+        // 第四行：左半「Alpha阈值」+ 右半「填充」
+        {
+            const float availW = ImGui::GetContentRegionAvail().x;
+            const float halfW = (availW - 8.0f) * 0.5f;
+
+            ImGui::AlignTextToFramePadding();
+            ImGui::TextUnformatted("Alpha阈值");
+            if (ImGui::IsItemHovered())
+            {
+                ImGui::SetTooltip("低于该 Alpha 值的像素视为透明区域（0..255）");
+            }
+            ImGui::SameLine(72.0f);
+            int alphaVal = static_cast<int>(meshTraceParams_.alphaThreshold);
+            ImGui::Text("%3d", alphaVal);
+            ImGui::SameLine(104.0f);
+            ImGui::SetNextItemWidth(std::max(60.0f, halfW - 104.0f));
+            if (ImGui::SliderInt("##trace-alpha", &alphaVal, 0, 255, ""))
+            {
+                meshTraceParams_.alphaThreshold = static_cast<std::uint8_t>(std::clamp(alphaVal, 0, 255));
+                meshTracePreviewDirty_ = true;
+            }
+
+            ImGui::SameLine(halfW + 8.0f);
+            ImGui::AlignTextToFramePadding();
+            ImGui::TextUnformatted("填充");
+            if (ImGui::IsItemHovered())
+            {
+                ImGui::SetTooltip("外轮廓留白像素：正值向外扩张防裁切，负值向内收缩（-10..30 px）");
+            }
+            ImGui::SameLine(halfW + 46.0f);
+            ImGui::Text("%3d", meshTraceParams_.paddingPx);
+            ImGui::SameLine(halfW + 76.0f);
+            ImGui::SetNextItemWidth(-1.0f);
+            if (ImGui::SliderInt("##trace-padding", &meshTraceParams_.paddingPx, -10, 30, ""))
+            {
+                meshTracePreviewDirty_ = true;
+            }
+        }
+
+        ImGui::Spacing();
+        ImGui::Separator();
+        ImGui::Spacing();
+
+        // 底部栏：左「刷新」+「顶点: N」，右「取消」+「确定」
+        if (ImGui::Button("刷新##trace-reset", ImVec2(64.0f, 0.0f)))
+        {
+            meshTraceParams_ = SpineTraceParams{};
+            meshTracePreviewDirty_ = true;
+        }
+        if (ImGui::IsItemHovered())
+        {
+            ImGui::SetTooltip("恢复 Spine 默认描绘参数并重新计算");
+        }
+
+        const std::size_t previewVertCount =
+            meshTracePreview_.has_value() ? meshTracePreview_->vertices.size() : 0u;
+        ImGui::SameLine(0.0f, 10.0f);
+        ImGui::AlignTextToFramePadding();
+        ImGui::Text("顶点: %zu", previewVertCount);
+
+        const float rightButtonsW = 66.0f + 6.0f + 66.0f;
+        const float rightStartX = ImGui::GetWindowContentRegionMax().x - rightButtonsW;
+        if (rightStartX > ImGui::GetCursorPosX() + 10.0f)
+        {
+            ImGui::SameLine(rightStartX);
+        }
+        else
+        {
+            ImGui::SameLine();
+        }
+
+        ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.32f, 0.22f, 0.22f, 1.0f));
+        ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.45f, 0.26f, 0.26f, 1.0f));
+        ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.54f, 0.28f, 0.28f, 1.0f));
+        if (ImGui::Button("取消##trace-cancel", ImVec2(66.0f, 0.0f)))
+        {
+            cancelClicked = true;
+        }
+        ImGui::PopStyleColor(3);
+
+        ImGui::SameLine(0.0f, 6.0f);
+        ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.20f, 0.42f, 0.25f, 1.0f));
+        ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.26f, 0.52f, 0.31f, 1.0f));
+        ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.30f, 0.60f, 0.36f, 1.0f));
+        if (ImGui::Button("确定##trace-ok", ImVec2(66.0f, 0.0f)))
+        {
+            applyClicked = true;
+        }
+        ImGui::PopStyleColor(3);
+    }
+    ImGui::End();
+
+    ImGui::PopStyleColor(8);
+    ImGui::PopStyleVar(3);
+
+    if (applyClicked)
+    {
+        const LayerId targetLayerId = meshTraceLayerId_;
+        const SpineTraceParams committedParams = meshTraceParams_;
+        CloseMeshTraceDialog();
+        Session().TraceMeshForLayer(targetLayerId, committedParams);
+    }
+    else if (cancelClicked || !keepOpen)
+    {
+        CloseMeshTraceDialog();
     }
 }
 
@@ -5479,13 +5695,31 @@ void EditorWindow::DrawViewportPanel()
             if (editLayerId != kNoLayer)
             {
                 ImGui::SameLine(0.0f, 10.0f);
-                if (ImGui::SmallButton("追踪轮廓 (Trace)"))
+                const bool traceOpenHere = (meshTraceDialogOpen_ && meshTraceLayerId_ == editLayerId);
+                if (traceOpenHere)
                 {
-                    Session().GenerateMeshForLayer(editLayerId, meshGenParams_);
+                    ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.80f, 0.45f, 0.14f, 1.0f));
+                    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.88f, 0.52f, 0.20f, 1.0f));
+                }
+                if (ImGui::SmallButton("描绘 (Trace)..."))
+                {
+                    if (traceOpenHere)
+                    {
+                        CloseMeshTraceDialog();
+                    }
+                    else
+                    {
+                        OpenMeshTraceDialog(editLayerId);
+                    }
+                }
+                if (traceOpenHere)
+                {
+                    ImGui::PopStyleColor(2);
                 }
                 ImGui::SameLine(0.0f, 4.0f);
                 if (ImGui::SmallButton("重置矩形 (Reset)"))
                 {
+                    CloseMeshTraceDialog();
                     Session().ResetMeshToQuadForLayer(editLayerId);
                 }
             }
@@ -8760,21 +8994,32 @@ void EditorWindow::DrawViewportPanel()
         }
 
         // 4.5) 绘制网格三角线框、权重热力图/饼图与顶点
-        if (showMeshes_ || showWeightsOverlay_ || weightEditActive)
+        if (showMeshes_ || showWeightsOverlay_ || weightEditActive || meshTraceDialogOpen_)
         {
             const auto& meshes = Session().Document().meshes;
+            bool drewTracePreview = false;
             for (std::size_t mi = 0; mi < meshes.size(); ++mi)
             {
-                const bool usePaintPreview = (paintingWeightsDrag_ && paintingMeshIndex_ == mi &&
+                const bool useTracePreview =
+                    (meshTraceDialogOpen_ && meshTracePreview_.has_value() && meshes[mi].layerId == meshTraceLayerId_);
+                if (useTracePreview)
+                {
+                    drewTracePreview = true;
+                }
+                const bool usePaintPreview = (!useTracePreview && paintingWeightsDrag_ && paintingMeshIndex_ == mi &&
                                               weightPaintPreviewMesh_.vertices.size() == meshes[mi].vertices.size());
-                const Mesh& mesh = usePaintPreview ? weightPaintPreviewMesh_ : meshes[mi];
+                const Mesh& mesh =
+                    useTracePreview ? *meshTracePreview_ : (usePaintPreview ? weightPaintPreviewMesh_ : meshes[mi]);
                 const bool isSelectedMesh =
-                    Session().Selection().kind == SelectionKind::Mesh && Session().Selection().index == mi;
+                    useTracePreview ||
+                    (Session().Selection().kind == SelectionKind::Mesh && Session().Selection().index == mi);
                 const bool drawWeightsForThisMesh =
-                    (weightEditActive && isSelectedMesh) || (showWeightsOverlay_ && (isSelectedMesh || !weightEditActive));
+                    !useTracePreview &&
+                    ((weightEditActive && isSelectedMesh) || (showWeightsOverlay_ && (isSelectedMesh || !weightEditActive)));
 
                 auto vertexScreenPos = [&](std::size_t vi) -> ImVec2 {
-                    const Vec2 pos = (mi < meshDisplayPositions.size() && vi < meshDisplayPositions[mi].size())
+                    const Vec2 pos = (!useTracePreview && mi < meshDisplayPositions.size() &&
+                                      vi < meshDisplayPositions[mi].size())
                                          ? meshDisplayPositions[mi][vi]
                                          : mesh.vertices[vi].position;
                     const Vec2 vp = camera_.CanvasToViewport(pos, size.x, size.y);
@@ -8914,6 +9159,47 @@ void EditorWindow::DrawViewportPanel()
                             }
                         }
                     }
+                }
+            }
+
+            // 若目标图层尚未有网格，打开描绘弹窗时仍实时绘制预览线框与顶点
+            if (!drewTracePreview && meshTraceDialogOpen_ && meshTracePreview_.has_value())
+            {
+                const Mesh& mesh = *meshTracePreview_;
+                auto previewScreenPos = [&](std::size_t vi) -> ImVec2 {
+                    const Vec2 vp = camera_.CanvasToViewport(mesh.vertices[vi].position, size.x, size.y);
+                    return ImVec2(origin.x + vp.x, origin.y + vp.y);
+                };
+                for (std::size_t ti = 0; ti + 2 < mesh.triangleIndices.size(); ti += 3)
+                {
+                    const std::uint32_t i0 = mesh.triangleIndices[ti + 0];
+                    const std::uint32_t i1 = mesh.triangleIndices[ti + 1];
+                    const std::uint32_t i2 = mesh.triangleIndices[ti + 2];
+                    if (i0 < mesh.vertices.size() && i1 < mesh.vertices.size() && i2 < mesh.vertices.size())
+                    {
+                        drawList->AddTriangle(previewScreenPos(i0),
+                                              previewScreenPos(i1),
+                                              previewScreenPos(i2),
+                                              IM_COL32(70, 235, 165, 215),
+                                              1.1f);
+                    }
+                }
+                const std::size_t hullN = std::min<std::size_t>(mesh.hullVertexCount, mesh.vertices.size());
+                if (hullN >= 3)
+                {
+                    for (std::size_t ei = 0; ei < hullN; ++ei)
+                    {
+                        drawList->AddLine(previewScreenPos(ei),
+                                          previewScreenPos((ei + 1) % hullN),
+                                          IM_COL32(255, 145, 45, 245),
+                                          2.2f);
+                    }
+                }
+                for (std::size_t vi = 0; vi < mesh.vertices.size(); ++vi)
+                {
+                    const ImVec2 p = previewScreenPos(vi);
+                    drawList->AddCircleFilled(p, 4.2f, IM_COL32(255, 165, 55, 255), 8);
+                    drawList->AddCircle(p, 4.8f, IM_COL32(15, 18, 24, 210), 8, 1.1f);
                 }
             }
         }
@@ -11827,19 +12113,17 @@ void EditorWindow::DrawInspectorPanel()
                 if (boundLayerId != kNoLayer)
                 {
                     ImGui::Spacing();
-                    ImGui::SliderFloat("轮廓贴合度 (px)", &meshGenParams_.contourSimplifyPx, 2.0f, 32.0f, "%.1f");
-                    ImGui::SliderFloat("外扩边缘 (px)", &meshGenParams_.outsetPx, 0.0f, 16.0f, "%.1f");
-                    ImGui::SliderFloat("内部点间距 (px)", &meshGenParams_.interiorGridSpacingPx, 16.0f, 160.0f, "%.0f");
-                    ImGui::Checkbox("追踪时自动生成内部点", &meshGenParams_.generateInteriorPoints);
-                    if (ImGui::Button("追踪轮廓 (Trace)"))
+                    if (ImGui::Button("描绘轮廓 (Trace)..."))
                     {
-                        Session().GenerateMeshForLayer(boundLayerId, meshGenParams_);
+                        OpenMeshTraceDialog(boundLayerId);
                     }
                     ImGui::SameLine();
                     if (ImGui::Button("重置矩形 (Reset)"))
                     {
+                        CloseMeshTraceDialog();
                         Session().ResetMeshToQuadForLayer(boundLayerId);
                     }
+                    ImGui::SliderFloat("内部点间距 (px)", &meshGenParams_.interiorGridSpacingPx, 16.0f, 160.0f, "%.0f");
                     if (ImGui::Button("自动加内部点（保留外轮廓）"))
                     {
                         Session().GenerateInteriorMeshVertices(meshIdx, meshGenParams_.interiorGridSpacingPx);
@@ -15236,6 +15520,7 @@ void EditorWindow::DrawUI()
     DrawViewportPanel();
     DrawHierarchyPanel();
     DrawWorkspaceModePickerModal();
+    DrawMeshTraceDialog();
     if (Session().Selection().kind != SelectionKind::SwayConstraint)
     {
         draftSway_.reset();

@@ -435,7 +435,7 @@ bool RegisterWindowsUninstallEntry(const std::filesystem::path& setupExeSourcePa
 
     const std::wstring uninstallCmd = L"\"" + uninstallerPath.wstring() + L"\" --uninstall";
     setStr(L"DisplayName", L"RainDoll for After Effects");
-    setStr(L"DisplayVersion", L"0.3.0");
+    setStr(L"DisplayVersion", L"0.3.1");
     setStr(L"Publisher", L"RainDoll");
     setStr(L"InstallLocation", installedPluginsRoot.wstring());
     setStr(L"UninstallString", uninstallCmd);

@@ -1,11 +1,11 @@
 ﻿# RainDoll 一键发布打包脚本（Windows x64）
-# 产物：build\release\RainDoll-v0.3.0-win64.zip（含图形化安装程序 RainDollSetup.exe、RainDoll.aex 与使用说明）
+# 产物：build\release\RainDoll-v0.3.1-win64.zip（含图形化安装程序 RainDollSetup.exe、RainDoll.aex 与使用说明）
 
 $ErrorActionPreference = 'Stop'
 try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch { }
 
 $repoRoot = Split-Path -Parent $PSScriptRoot
-$version = '0.3.0'
+$version = '0.3.1'
 $binDir = Join-Path $repoRoot 'build\bin'
 $setupExe = Join-Path $binDir 'RainDollSetup.exe'
 $aexFile = Join-Path $binDir 'RainDoll.aex'

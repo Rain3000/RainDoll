@@ -2030,6 +2030,53 @@ CommandResult EditorSession::GenerateMeshForLayer(LayerId layerId,
     return res;
 }
 
+CommandResult EditorSession::TraceMeshForLayer(LayerId layerId,
+                                               const SpineTraceParams& params,
+                                               std::size_t* outMeshIndex)
+{
+    const ImageLayer* layer = FindLayer(layerId);
+    if (layer == nullptr)
+    {
+        return CommandResult::Rejected;
+    }
+
+    auto traced = TraceMeshFromImageLayer(*layer, params);
+    if (!traced.has_value())
+    {
+        return CommandResult::Rejected;
+    }
+
+    std::size_t targetIndex = 0;
+    const CommandResult res = Execute(DocumentCommand{
+        .label = "描绘网格",
+        .apply = [mesh = std::move(*traced), layerId, &targetIndex](RigDocument& draft) mutable -> CommandResult {
+            for (std::size_t i = 0; i < draft.meshes.size(); ++i)
+            {
+                if (draft.meshes[i].layerId == layerId)
+                {
+                    mesh.deformationMode = draft.meshes[i].deformationMode;
+                    draft.meshes[i] = std::move(mesh);
+                    targetIndex = i;
+                    return CommandResult::Applied;
+                }
+            }
+            targetIndex = draft.meshes.size();
+            draft.meshes.push_back(std::move(mesh));
+            return CommandResult::Applied;
+        },
+    });
+
+    if (res == CommandResult::Applied)
+    {
+        if (outMeshIndex != nullptr)
+        {
+            *outMeshIndex = targetIndex;
+        }
+        SelectMesh(targetIndex);
+    }
+    return res;
+}
+
 CommandResult EditorSession::ResetMeshToQuadForLayer(LayerId layerId, std::size_t* outMeshIndex)
 {
     const ImageLayer* layer = FindLayer(layerId);
